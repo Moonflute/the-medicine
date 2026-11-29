@@ -10,7 +10,7 @@ import { QbankReferenceToolbar } from "@/components/qbank-reference-workspace";
 import { QbankTextSizeButton } from "@/components/qbank-text-size-button";
 import { compareMockSubjects, mockQuestionSubject, type MockExamState } from "@/lib/mock-exam";
 import { selectedAnswers } from "@/lib/qbank-grading";
-import { reflowOcrText } from "@/lib/ocr-paragraphs";
+import { qbankStemForReading } from "@/lib/ocr-paragraphs";
 import type { QbankQuestion } from "@/lib/types";
 
 type Filter = "all" | "unanswered" | "flagged" | "skipped" | "wrong";
@@ -117,7 +117,7 @@ export function ChatMockExamTools({ questions, exam, currentIndex, answered, mar
               aria-label={`${row.index + 1}번 ${group}, ${row.answers.length ? `${row.answers.join(", ")} 선택` : "미응답"}${row.flagged ? ", 보류" : ""}${row.skipped ? ", 건너뜀" : ""}${finished ? `, ${status}` : ""}`}
               data-status={status} onClick={() => { sheet.current?.close(); onMove(row.index); }}>
               <span className="chat-exam-number" aria-hidden="true">{row.index + 1}</span>
-              <span className="chat-exam-answer-copy"><strong>{reflowOcrText(row.question.question).replace(/\s+/g, " ").trim()}</strong><span>{status}{row.flagged ? " · 보류" : ""}{row.index === currentIndex ? " · 현재 문제" : ""}</span></span>
+              <span className="chat-exam-answer-copy"><strong>{qbankStemForReading(row.question, true).replace(/\s+/g, " ").trim()}</strong><span>{status}{row.flagged ? " · 보류" : ""}{row.index === currentIndex ? " · 현재 문제" : ""}</span></span>
               {row.flagged && <Flag size={14} className="chat-exam-flag" aria-hidden="true" />}
               <span className="chat-exam-answer-label" aria-hidden="true">{row.answers.join(", ") || "—"}</span>
             </button>;

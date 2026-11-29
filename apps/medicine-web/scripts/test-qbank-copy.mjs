@@ -55,3 +55,14 @@ test('practice explanation copy includes the same option text as the explanation
   const practice = { ...question, questionBank: 'practice', explanation: '오답해설\n② 두 번째 설명' };
   assert.equal(qbankExplanationCopyText(practice, ['A', 'B', 'C']), '정답: A\n\n오답해설\n**B. 두 번째**\n\n두 번째 설명');
 });
+
+test('archive copy uses the reading overlay without reassigning answer letters', () => {
+  const stem = '추적\n관찰의 목적은?';
+  const archive = {
+    ...question, sourceSplit: 'archive', questionBank: 'practice', question: stem,
+    options: { A: '추적\n검사', B: '다른 검사' }, explanation: '정답 해설\n①: 이유입니다.',
+    reading: { question: { original: stem, text: '추적관찰의 목적은?' }, options: { A: { original: '추적\n검사', text: '추적검사' } } },
+  };
+  assert.equal(qbankQuestionCopyText(archive, ['B', 'A']), '추적관찰의 목적은?\nA. 다른 검사\nB. 추적검사');
+  assert.match(qbankExplanationCopyText(archive, ['B', 'A']), /^정답: B\n[\s\S]*\*\*A\. 추적검사\*\*/);
+});

@@ -6,7 +6,7 @@ import type { QbankSessionResult } from "@/lib/qbank-store";
 import { practiceStatisticsScore, type PracticeStatisticsScore } from "@/lib/practice-statistics";
 import { selectedAnswers } from "@/lib/qbank-grading";
 import { loadPracticeQuestions } from "@/lib/practice-bank";
-import { reflowOcrText } from "@/lib/ocr-paragraphs";
+import { qbankOptionsForReading, qbankStemForReading } from "@/lib/ocr-paragraphs";
 import { QbankExplanation } from "@/components/qbank-explanation";
 import { PrivateQuestionImage } from "@/components/private-question-image";
 import { QbankReviewCardButton } from "@/components/qbank-review-card-button";
@@ -72,9 +72,9 @@ function ResultQuestion({ id, summary }: { id: string; summary: MockExamSummary 
   return <div className="mt-4 border-t border-slate-200 pt-4">
     <p className="text-sm font-semibold">{result.specialty} · {result.correct === null ? "채점 제외" : result.correct ? "정답" : "오답"} · 내 답 {selectedAnswers(result.selected).join(", ") || "미응답"} · 당시 정답 {savedCorrect.join(", ") || "—"}</p>
     {question ? <>
-      <p className="mt-3 whitespace-pre-line text-sm leading-7">{reflowOcrText(question.question)}</p>
+      <p className="mt-3 whitespace-pre-line text-sm leading-7">{qbankStemForReading(question, true)}</p>
       {question.figures?.map(figure => <PrivateQuestionImage key={figure.path} path={figure.path} alt={figure.alt} />)}
-      <ul className="my-3 space-y-2 text-sm">{Object.entries(question.options).map(([key, text]) => <li key={key}>{key}. {text}</li>)}</ul>
+      <ul className="my-3 space-y-2 text-sm">{Object.entries(qbankOptionsForReading(question)).map(([key, text]) => <li key={key}>{key}. {text}</li>)}</ul>
       <QbankExplanation text={question.explanation} question={question} reflow />
       <p className="my-3 text-xs text-slate-500">답안·점수는 제출 당시 기록이며, 문제·해설은 현재 저장된 원문입니다.</p>
       <QbankReviewCardButton key={id} question={question} />

@@ -1,18 +1,14 @@
 import { correctAnswers } from "./qbank-grading";
 import { OPTION_LABELS } from "./qbank-option-order";
-import { reflowOcrText } from "./ocr-paragraphs";
+import { qbankOptionForReading, qbankOptionsForReading, qbankStemForReading, reflowOcrText } from "./ocr-paragraphs";
 import { practiceExplanationText } from "./practice-explanation";
 import type { QbankAnswer, QbankQuestion } from "./types";
-
-function visibleText(question: QbankQuestion, value: string): string {
-  return question.sourceSplit === "private-scan" ? reflowOcrText(value) : value;
-}
 
 type OptionLabels = "position" | "source";
 
 export function qbankQuestionCopyText(question: QbankQuestion, displayedOptions: QbankAnswer[], labels: OptionLabels = "position"): string {
-  const options = displayedOptions.map((key, index) => `${labels === "source" ? key : OPTION_LABELS[index]}. ${visibleText(question, question.options[key] ?? "")}`);
-  return [visibleText(question, question.question), ...options].join("\n").trim();
+  const options = displayedOptions.map((key, index) => `${labels === "source" ? key : OPTION_LABELS[index]}. ${qbankOptionForReading(question, key)}`);
+  return [qbankStemForReading(question), ...options].join("\n").trim();
 }
 
 export function qbankExplanationCopyText(question: QbankQuestion, displayedOptions: QbankAnswer[], labels: OptionLabels = "position"): string {
@@ -22,9 +18,10 @@ export function qbankExplanationCopyText(question: QbankQuestion, displayedOptio
     : correct.length
       ? `정답: ${correct.map((key) => labels === "source" ? key : OPTION_LABELS[displayedOptions.indexOf(key)] ?? key).join(", ")}`
       : question.ungradedReason || "정답 미확인 문항입니다.";
-  const explanation = question.explanation
-    ? visibleText(question, practiceExplanationText(question))
+  const sourceExplanation = question.explanation
+    ? practiceExplanationText({ ...question, options: qbankOptionsForReading(question) })
     : "검증된 해설은 아직 준비되지 않았습니다.";
+  const explanation = question.sourceSplit === "private-scan" ? reflowOcrText(sourceExplanation) : sourceExplanation;
   return `${answer}\n\n${explanation}`.trim();
 }
 

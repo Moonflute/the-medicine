@@ -401,6 +401,8 @@ export type SkillsManifest = {
 };
 
 export type QbankAnswer = "A" | "B" | "C" | "D" | "E";
+export type QbankReadingText = { original: string; text: string };
+export type QbankReading = { question?: QbankReadingText; options?: Partial<Record<QbankAnswer, QbankReadingText>> };
 export type QbankSelection = QbankAnswer | QbankAnswer[];
 
 export type RelatedTheoryDocument = {
@@ -432,6 +434,8 @@ export type QbankQuestion = {
   difficulty: string;
   question: string;
   options: Partial<Record<QbankAnswer, string>>;
+  /** Optional whitespace-only reading layer. The original remains the edit and grading source. */
+  reading?: QbankReading;
   answer: QbankAnswer | null;
   explanation: string;
   translationStatus: string;

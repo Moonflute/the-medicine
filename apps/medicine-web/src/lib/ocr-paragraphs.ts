@@ -1,3 +1,5 @@
+import type { QbankAnswer, QbankQuestion, QbankReadingText } from "./types";
+
 // Reflow scan line wraps without changing any non-whitespace character.
 // Keep paragraph breaks, lists, section labels, clinical result rows and Markdown tables.
 const listStart = /^(?:\(\d{1,2}\)|[•●○▪■▶※*]|[-–—]\s|[①-⑳㉠-㉻]|(?:\d{1,2}|[A-Ea-e])[.)]\s|[가나다라마바사아자차카타파하]\)\s)/;
@@ -43,4 +45,30 @@ export function reflowOcrText(text: string): string {
     out += separator + next;
   }
   return out;
+}
+
+type StemForReading = Pick<QbankQuestion, "question"> & Partial<Pick<QbankQuestion, "reading" | "sourceSplit">>;
+type OptionsForReading = Pick<QbankQuestion, "options" | "reading" | "sourceSplit">;
+
+function textForReading(original: string, reading: QbankReadingText | undefined, reflow: boolean): string {
+  // An overlay derived from a PDF never overrides a later edit or changes a character.
+  if (reading?.original === original && typeof reading.text === "string"
+    && reading.text.replace(/\s/g, "") === original.replace(/\s/g, "")) return reading.text;
+  return reflow ? reflowOcrText(original) : original;
+}
+
+export function qbankStemForReading(question: StemForReading, reflow = question.sourceSplit === "private-scan"): string {
+  return textForReading(question.question, question.reading?.question, reflow);
+}
+
+export function qbankOptionForReading(question: OptionsForReading, key: QbankAnswer, reflow = question.sourceSplit === "private-scan"): string {
+  return textForReading(question.options[key] ?? "", question.reading?.options?.[key], reflow);
+}
+
+/** Used when the full option set is passed to the explanation renderer. */
+export function qbankOptionsForReading(question: OptionsForReading): QbankQuestion["options"] {
+  if (!question.reading?.options) return question.options;
+  const options = { ...question.options };
+  for (const key of Object.keys(options) as QbankAnswer[]) options[key] = qbankOptionForReading(question, key, false);
+  return options;
 }

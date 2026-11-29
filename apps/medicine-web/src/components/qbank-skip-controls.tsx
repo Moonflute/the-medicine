@@ -4,6 +4,7 @@ import { useId, useRef } from "react";
 import { RotateCcw, StepForward, X } from "lucide-react";
 import { useSkinTheme } from "@/components/theme-provider";
 import type { QbankSkipState } from "@/lib/qbank-skips";
+import { qbankStemForReading } from "@/lib/ocr-paragraphs";
 
 export function QbankSkipButton({ onSkip }: { onSkip: () => void }) {
   return <button type="button" className="secondary-action qbank-skip-button" onClick={onSkip} title="제출하지 않고 건너뛰기" aria-label="제출하지 않고 건너뛰기"><StepForward size={16} aria-hidden="true" /><span>건너뛰기</span></button>;
@@ -18,7 +19,7 @@ export function QbankSkipPassActions({ count, onReview, onFinish, exam = false }
 }
 
 export function QbankSkippedNavigation({ questions, state, currentIndex, onMove, onReview, onShowAll, chatOnly = false, hideInChat = false }: {
-  questions: readonly { id: string; question: string }[]; state: QbankSkipState; currentIndex: number;
+  questions: readonly (Parameters<typeof qbankStemForReading>[0] & { id: string })[]; state: QbankSkipState; currentIndex: number;
   onMove: (index: number) => void; onReview: () => void; onShowAll: () => void;
   chatOnly?: boolean; hideInChat?: boolean;
 }) {
@@ -39,7 +40,7 @@ export function QbankSkippedNavigation({ questions, state, currentIndex, onMove,
     }}>
       <header><h2 id={titleId}>건너뛴 문제 · {rows.length}</h2><button type="button" className="qbank-skipped-close" aria-label="건너뛴 문제 목록 닫기" onClick={() => dialog.current?.close()}><X size={19} /></button></header>
       <div className="qbank-skipped-list">
-        {rows.length ? rows.map(question => <button type="button" key={question.id} aria-current={question.index === currentIndex ? "step" : undefined} onClick={() => { dialog.current?.close(); onMove(question.index); }}><span>{question.index + 1}번</span><span>{question.question}</span></button>) : <p>건너뛴 문제를 모두 풀었습니다.</p>}
+        {rows.length ? rows.map(question => <button type="button" key={question.id} aria-current={question.index === currentIndex ? "step" : undefined} onClick={() => { dialog.current?.close(); onMove(question.index); }}><span>{question.index + 1}번</span><span>{qbankStemForReading(question, false)}</span></button>) : <p>건너뛴 문제를 모두 풀었습니다.</p>}
       </div>
       <footer><button type="button" className="secondary-action" onClick={() => { dialog.current?.close(); onShowAll(); }}>전체 문제로</button>{rows.length > 0 && <button type="button" className="primary-action" onClick={() => { dialog.current?.close(); onReview(); }}>건너뛴 문제만 풀기</button>}</footer>
     </dialog>

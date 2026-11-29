@@ -47,6 +47,29 @@ test("a signed-out learner can load a mock round and read its explanation", asyn
   assert.equal(delivered[0].explanation, "해설");
 });
 
+test("a private archive response keeps the original and renders its separate reading overlay", async () => {
+  const raw = "환자가 건강검\n진을 받으러 왔다.\n혈색소 12 g/dL\n혈소판 280,000/mm3";
+  const text = "환자가 건강검진을 받으러 왔다.\n\n혈색소 12 g/dL\n혈소판 280,000/mm3";
+  const stored = { id: "QB-EXAMPLE", sourceSplit: "archive", answer: "B", question: raw, options: { B: "검사" }, reading: { question: { original: raw, text } } };
+  const client = {
+    auth: { getSession: async () => ({ data: { session: { user: { id: "test-user" } } } }) },
+    rpc: async (name, params) => {
+      assert.equal(name, "private_qbank_questions");
+      assert.deepEqual(Array.from(params.requested_ids), [stored.id]);
+      return { data: [stored] };
+    },
+  };
+  const bank = compile("practice-bank.ts", {
+    "@/lib/supabase/client": { getSupabaseBrowserClient: () => client },
+    "@/lib/practice-selection": practiceSelection,
+  });
+  const { qbankStemForReading } = compile("ocr-paragraphs.ts");
+  const [result] = await bank.loadPracticeQuestions([stored.id]);
+  assert.equal(qbankStemForReading(result), text);
+  assert.equal(result.question, raw);
+  assert.equal(result.answer, "B");
+});
+
 test("related-theory context retains topic labels, counts and requested size", () => {
   const topics = [{ type: "disease", slug: "copd", title: "COPD", count: 12 }, { type: "cc", slug: "dyspnea", title: "호흡곤란", count: 4 }];
   const params = new URLSearchParams({ mode: "theory-linked", count: "10", sessionKind: "related-theory", sessionTitle: "관련 이론문제 풀이", sessionSummary: "COPD · 호흡곤란 · 10문항", topicMeta: JSON.stringify(topics) });

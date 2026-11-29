@@ -30,7 +30,7 @@ import { QbankReviewCardButton } from "@/components/qbank-review-card-button";
 import { QbankMemoButton, QbankMemoPanel } from "@/components/qbank-question-memo";
 import { elapsedAt, readElapsedMs, resumeElapsedClock, type QbankElapsedClock } from "@/lib/qbank-elapsed-time";
 import { readRetryIds } from "@/lib/qbank-analytics";
-import { reflowOcrText } from "@/lib/ocr-paragraphs";
+import { qbankOptionForReading, qbankStemForReading } from "@/lib/ocr-paragraphs";
 import { PrivateQuestionImage } from "@/components/private-question-image";
 import { loadPracticeIndex, loadPracticeQuestions } from "@/lib/practice-bank";
 import { QUESTION_BOOKMARKS_HREF } from "@/lib/qbank-bookmarks";
@@ -985,16 +985,16 @@ export function QbankSessionClient({ specialties, bookmarkId }: { specialties: Q
         <SkinQuestionWorkspace questionId={current.id} sourceTitle={practiceQuestionLabel(current)} number={currentIndex + 1} total={questions.length} submitted={submitted} choicesCount={displayedOptions.length} correct={submitted ? gradeQuestion(current, selected) : null}
           progressTools={<QbankSkippedNavigation questions={questions} state={skips} currentIndex={currentIndex} onMove={showQuestion} onReview={reviewSkipped} onShowAll={showAll} chatOnly />}
           hint={selectionHint(current)}
-          answerText={displayedOptions.filter(key => selectedAnswers(selected).includes(key)).map(key => `${OPTION_LABELS[displayedOptions.indexOf(key)]}. ${current.options[key] ?? ""}`).join("\n")}
+          answerText={displayedOptions.filter(key => selectedAnswers(selected).includes(key)).map(key => `${OPTION_LABELS[displayedOptions.indexOf(key)]}. ${qbankOptionForReading(current, key)}`).join("\n")}
           question={        <div className={`qbank-question-content ${current.figures?.length ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(21rem,0.9fr)] lg:items-start" : ""}`}>
           <div>
-            <p data-highlight-block="question" className={`${current.figures?.length ? "" : "mt-6 "}whitespace-pre-line text-[15px] leading-7 text-slate-900 sm:text-base`}><span className="qbank-reading-text">{current.sourceSplit === "private-scan" ? reflowOcrText(current.question) : current.question}</span></p>
+            <p data-highlight-block="question" className={`${current.figures?.length ? "" : "mt-6 "}whitespace-pre-line text-[15px] leading-7 text-slate-900 sm:text-base`}><span className="qbank-reading-text">{qbankStemForReading(current)}</span></p>
           </div>
           {current.figures?.length ? <aside className="space-y-4">{current.figures.map((figure, index) => <figure key={figure.path} className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50 p-2"><PrivateQuestionImage path={figure.path} alt={figure.alt} /><figcaption className="px-1 pt-2 text-xs text-slate-500">{figure.caption ?? (isPracticeRevisionId(current.id) ? figure.alt : `그림 ${index + 1}`)}</figcaption></figure>)}</aside> : null}
         </div>}
           choices={<SkinQuestionChoices disabled={submitted} onSelect={chooseOption} choices={displayedOptions.map((key, position) => ({
             key, label: OPTION_LABELS[position],
-            text: current.sourceSplit === "private-scan" ? reflowOcrText(current.options[key] ?? "") : current.options[key] ?? "",
+            text: qbankOptionForReading(current, key),
             selected: selectedAnswers(selected).includes(key),
             correct: submitted && correctAnswers(current).includes(key),
             wrong: submitted && gradeQuestion(current, selected) === false && selectedAnswers(selected).includes(key) && !correctAnswers(current).includes(key),
