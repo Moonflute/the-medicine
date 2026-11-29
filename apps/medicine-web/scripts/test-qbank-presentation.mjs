@@ -31,6 +31,7 @@ mocks['@/components/notebook-ui'] = load('components/notebook-ui.tsx');
 mocks['@/components/concept-question'] = load('components/concept-question.tsx');
 mocks['@/lib/pixel-encounter'] = load('lib/pixel-encounter.ts');
 mocks['@/components/pixel-ui'] = load('components/pixel-ui.tsx');
+mocks['@/lib/ocr-paragraphs'] = load('lib/ocr-paragraphs.ts');
 mocks['@/components/qbank-skip-controls'] = load('components/qbank-skip-controls.tsx');
 const skin = load('components/skin-question.tsx');
 const { QbankProgressFilters } = load('components/qbank-progress-filters.tsx');
