@@ -289,6 +289,8 @@ export function selectedPracticeFilterRoundKeys(filters: PracticeFilters, questi
 
 export function practiceMockExamLabel(key: string): string {
   if (key === UNDATED_ROUND_KEY) return "연도 미상 · BANK";
+  if (key === "mock-mini-9") return "빈출 복습 모의고사 9회";
+  if (key === "mock-mini-10") return "빈출 복습 모의고사 10회";
   const round = authoredRound.exec(key);
   if (round) return (round[1] === "mini" ? "미니 모의고사 " : "모의고사 ") + round[2] + "회";
   return key === RES26_EXAM_KEY || additionalArchiveKey.test(key) ? key : `${key}년`;
