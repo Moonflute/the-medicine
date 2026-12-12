@@ -233,9 +233,10 @@ export function practiceTopicSections(questions: PracticeIndex[], department: st
 const RES26_EXAM_KEY = "2026-2";
 const UNDATED_ROUND_KEY = "unknown";
 const authoredRound = /^mock-(full|mini)-([1-9]\d*)$/;
+const reviewRound = /^mock-review-([1-9]\d*)$/;
 
 function isPracticeExamKey(key: string): boolean {
-  return key === RES26_EXAM_KEY || /^\d{4}$/.test(key) || authoredRound.test(key) || additionalArchiveKey.test(key);
+  return key === RES26_EXAM_KEY || /^\d{4}$/.test(key) || authoredRound.test(key) || reviewRound.test(key) || additionalArchiveKey.test(key);
 }
 
 export function isAuthoredPracticeMock(question: PracticeIndex): boolean {
@@ -253,10 +254,12 @@ export function visiblePracticeFilters(filters: PracticeFilters, questions: Prac
     && !questions.some(question => additionalPracticeRound(question) === filters.examKey));
   const hideOtherDepartment = Boolean(filters.departments?.includes(OTHER_PRACTICE_DEPARTMENT)
     && !visiblePracticeDepartments(questions).includes(OTHER_PRACTICE_DEPARTMENT));
-  if (hideAdditionalRound || hideOtherDepartment) {
+  const hideReview = Boolean(filters.examKey && reviewRound.test(filters.examKey)
+    && !questions.some(question => practiceMockExamKey(question) === filters.examKey));
+  if (hideAdditionalRound || hideOtherDepartment || hideReview) {
     filters = {
       ...filters,
-      ...(hideAdditionalRound ? { examKey: undefined, years: [] } : {}),
+      ...(hideAdditionalRound || hideReview ? { examKey: undefined, years: [] } : {}),
       ...(hideOtherDepartment ? { departments: filters.departments?.filter(value => value !== OTHER_PRACTICE_DEPARTMENT) } : {}),
     };
   }
@@ -268,6 +271,7 @@ export function visiblePracticeFilters(filters: PracticeFilters, questions: Prac
 
 export function practiceMockExamKey(question: PracticeIndex): string | undefined {
   if (isAuthoredPracticeMock(question)) return question.bookId;
+  if (question.bookSeries === "복습 모의고사" && reviewRound.test(question.bookId)) return question.bookId;
   if (question.examYear === null) return undefined;
   const additional = additionalPracticeRound(question);
   if (additional) return additional;
@@ -289,8 +293,8 @@ export function selectedPracticeFilterRoundKeys(filters: PracticeFilters, questi
 
 export function practiceMockExamLabel(key: string): string {
   if (key === UNDATED_ROUND_KEY) return "연도 미상 · BANK";
-  if (key === "mock-mini-9") return "빈출 복습 모의고사 9회";
-  if (key === "mock-mini-10") return "빈출 복습 모의고사 10회";
+  const review = reviewRound.exec(key);
+  if (review) return `복습 모의고사 ${review[1]}회`;
   const round = authoredRound.exec(key);
   if (round) return (round[1] === "mini" ? "미니 모의고사 " : "모의고사 ") + round[2] + "회";
   return key === RES26_EXAM_KEY || additionalArchiveKey.test(key) ? key : `${key}년`;
@@ -305,7 +309,7 @@ export function practiceQuestionExamLabel(question: PracticeIndex): string {
 export function practiceMockExamTitle(key?: string): string {
   if (!key) return "실전 모의고사";
   const label = practiceMockExamLabel(key);
-  return authoredRound.test(key) ? label : `${label} 모의고사`;
+  return authoredRound.test(key) || reviewRound.test(key) ? label : `${label} 모의고사`;
 }
 
 export function mockExamFilters(year: number | null, examKey = String(year)): PracticeFilters {
@@ -357,7 +361,7 @@ export function practiceMockExams(questions: PracticeIndex[]) {
 
 export function practiceMockExamSections(questions: PracticeIndex[], { includeUndated = false } = {}) {
   const exams = practiceMockExams(questions);
-  const archive = exams.filter(exam => !authoredRound.test(exam.key) && !additionalArchiveKey.test(exam.key));
+  const archive = exams.filter(exam => !authoredRound.test(exam.key) && !reviewRound.test(exam.key) && !additionalArchiveKey.test(exam.key));
   if (includeUndated) {
     const count = questions.filter(question => question.bookSeries !== PRACTICE_REVISION_SERIES
       && practiceFilterRoundKey(question) === UNDATED_ROUND_KEY).length;
@@ -366,6 +370,7 @@ export function practiceMockExamSections(questions: PracticeIndex[], { includeUn
   return [
     { id: "archive", label: "연도별 문제", exams: archive },
     { id: "additional-archive", label: "연도별 문제2", exams: exams.filter(exam => additionalArchiveKey.test(exam.key)) },
+    { id: "review", label: "복습 모의고사", exams: exams.filter(exam => reviewRound.test(exam.key)) },
     { id: "authored", label: "모의고사", exams: exams.filter(exam => authoredRound.test(exam.key)) },
   ].filter(section => section.exams.length > 0);
 }
@@ -375,7 +380,8 @@ export function hasPracticeSelection(filters?: PracticeFilters): boolean {
 }
 
 function matchesPracticeYear(question: PracticeIndex, years: string[]): boolean {
-  return question.bookSeries !== "창작 모의고사" && years.includes(question.examYear === null ? UNDATED_ROUND_KEY : String(question.examYear));
+  return question.bookSeries !== "창작 모의고사" && question.bookSeries !== "복습 모의고사"
+    && years.includes(question.examYear === null ? UNDATED_ROUND_KEY : String(question.examYear));
 }
 
 // Empty dimensions are unrestricted; an untouched picker selects nothing.

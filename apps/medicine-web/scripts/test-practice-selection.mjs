@@ -3,6 +3,20 @@ import test from 'node:test';
 import { matchesPractice, toggleGroup, stringArray, comparePracticeOrder, mockExamFilters, practiceFiltersFromParams, practiceMockExams, practiceMockExamSections, practiceMockExamTitle, practiceTopicSections, isPracticeRevisionId, indexPracticeVersions, isListedQuestion, listedPracticeIds, practiceDeliveryIds, practiceVersionIds, selectedPracticeExamKey, selectedPracticeFilterRoundKeys, visiblePracticeDepartments, visiblePracticeFilters, PRACTICE_REVISION_SERIES } from '../src/lib/practice-selection.ts';
 import { gradeQuestion } from '../src/lib/qbank-grading.ts';
 
+test('review papers have a separate section and stale selections disappear without access', () => {
+  const mock = { examYear: null, bookSeries: '창작 모의고사', bookId: 'mock-mini-1' };
+  const review = [3, 1, 2].map(n => ({ examYear: null, bookSeries: '복습 모의고사', bookId: 'mock-review-' + n }));
+  const sections = practiceMockExamSections([...review, mock], { includeUndated: true });
+  assert.deepEqual(sections.map(s => s.id), ['review', 'authored']);
+  assert.deepEqual(sections[0].exams.map(q => q.label), ['복습 모의고사 1회', '복습 모의고사 2회', '복습 모의고사 3회']);
+  assert.equal(practiceMockExamTitle('mock-review-2'), '복습 모의고사 2회');
+  const filters = mockExamFilters(null, 'mock-review-2');
+  assert.equal(review.filter(q => matchesPractice(q, filters)).length, 1);
+  assert.equal(visiblePracticeFilters(filters, [mock]).examKey, undefined);
+  assert.equal(visiblePracticeFilters(filters, []).examKey, undefined);
+  assert.deepEqual(practiceMockExamSections([mock]).map(s => s.id), ['authored']);
+});
+
 test('selecting or clearing one theory group preserves other groups', () => {
   assert.deepEqual(toggleGroup(['disease:cardio'], ['cc:cardio', 'cc:renal']), ['disease:cardio', 'cc:cardio', 'cc:renal']);
   assert.deepEqual(toggleGroup(['disease:cardio', 'cc:cardio', 'cc:renal'], ['cc:cardio', 'cc:renal']), ['disease:cardio']);

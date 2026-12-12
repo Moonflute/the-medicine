@@ -39,6 +39,20 @@ const { QbankQuestionNumbers } = load('components/qbank-question-numbers.tsx');
 const { QbankTextSizeButton } = load('components/qbank-text-size-button.tsx');
 const { qbankStatsHref, qbankStatsInitialBank } = load('lib/qbank-stats-route.ts');
 
+test('past exam years are reference-pane links after the explanation and fall back to a new tab', () => {
+  mocks['./qbank-grading'] = load('lib/qbank-grading.ts');
+  mocks['@/lib/practice-explanation'] = load('lib/practice-explanation.ts');
+  mocks['@/components/rich-text-lines'] = { RichTextLines: ({ lines }) => h('div', null, lines.join(' ')) };
+  const { QbankExplanation } = load('components/qbank-explanation.tsx');
+  const id = 'QB-RES26-V01-IM-Y2026-0001';
+  const question = { questionBank: 'practice', options: { A: 'a', B: 'b' }, answer: 'A' };
+  const render = item => renderToStaticMarkup(h(QbankExplanation, { question: item, text: '풀이' }));
+  assert.doesNotMatch(render(question), /관련 기출/);
+  const html = render({ ...question, pastExamLinks: [{ id, label: '26′ 8월', summary: '출제 내용' }] });
+  assert.match(html, /풀이.*data-qbank-reference-links.*관련 기출.*target="_blank".*>26′ 8월<\/a>출제 내용/);
+  assert.ok(html.includes('href="/review/qbank/reference/?id=' + id + '"'));
+});
+
 mocks['./study-date'] = mocks['@/lib/study-date'] = load('lib/study-date.ts');
 const activityCalendar = mocks['@/lib/study-calendar'] = load('lib/study-calendar.ts');
 const { QbankActivityBars } = mocks['@/components/qbank-activity-bars'] = load('components/qbank-activity-bars.tsx');

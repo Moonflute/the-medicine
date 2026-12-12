@@ -28,7 +28,8 @@ export async function loadPracticeIndex(includeRevisions = true): Promise<{ ques
   if (currentAuth.session?.user.id !== session?.user.id) return { questions: [], message: "문제 목록을 다시 불러와 주세요." };
   if (original.error || revisions?.error) throw new Error("실전문제 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
   const questions = indexPracticeVersions(
-    (original.data ?? []) as PracticeIndex[],
+    // Preserve old IDs for exact historical reads without offering retired papers.
+    ((original.data ?? []) as PracticeIndex[]).filter(row => row.status !== "retired"),
     (revisions?.data ?? []).map(row => row.index_data as PracticeIndex),
   );
   return { questions, message: "이 범위에 해당하는 실전문제가 없습니다." };

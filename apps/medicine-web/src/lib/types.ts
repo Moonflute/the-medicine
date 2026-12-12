@@ -417,6 +417,7 @@ export type QbankQuestion = {
   acceptedAnswers?: QbankAnswer[];
   ungradedReason?: string;
   evidenceReferences?: Array<{ title: string; url: string }>;
+  pastExamLinks?: Array<{ id: string; label: string; summary: string }>;
   id: string;
   sourcePath: string;
   source: string;
