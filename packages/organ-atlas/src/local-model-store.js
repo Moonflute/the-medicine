@@ -1,3 +1,4 @@
+import {layerFiles} from './render-packs.js';
 import {assetRevisions} from './asset-revisions.js';
 const CACHE='medicine-atlas-models-v1';
 const absolute=path=>new URL(path,document.baseURI).href;
@@ -5,13 +6,14 @@ export const localModelStorageAvailable=()=>!!globalThis.isSecureContext&&'cache
 let revisionIndex;
 function revision(url){revisionIndex??=new Map(Object.entries(assetRevisions).map(([path,value])=>[absolute(path),value]));return revisionIndex.get(absolute(url));}
 function key(url){const target=new URL(absolute(url)),rev=revision(url);if(rev)target.searchParams.set('atlas-sha256',rev.sha256);return target.href;}
-export async function fetchModelResponse(url){
+export async function fetchModelResponse(url,{signal}={}){
+ signal?.throwIfAborted();
  if(localModelStorageAvailable())try{const cached=await(await caches.open(CACHE)).match(key(url));if(cached)return cached;}catch{/* Normal network loading remains available if storage is denied. */}
- return fetch(url);
+ return fetch(url,{signal});
 }
 export async function fetchModelManifest(url){
- try{const response=await fetch(url);if(response.ok)return response;}catch{/* Use explicitly saved manifest when disconnected. */}
- if(localModelStorageAvailable()){const cached=await(await caches.open(CACHE)).match(key(url));if(cached)return cached;}
+ const response=await fetchModelResponse(url);
+ if(response.ok)return response;
  throw Error('모델 목록을 불러오지 못했어요.');
 }
 function validatedPlan(paths){
@@ -25,7 +27,7 @@ export async function modelSavePlan(view){
  let urls=view.modelReferences.map(r=>r.renderingAsset);
  if(view.detailModel?.id==='whole-source-body'){
   const manifestUrl='./models/current/z-whole-manifest.json',manifest=await(await fetchModelManifest(manifestUrl)).json();
-  urls=[...manifest.assets.map(a=>'./models/current/'+a.file),manifestUrl];
+  urls=[...manifest.assets.flatMap(a=>layerFiles(a)).map(a=>'./models/current/'+a.file),manifestUrl];
  }
  return validatedPlan(urls);
 }

@@ -3,13 +3,17 @@
 export function sourceLaterality(id,detail){
  // Hash-based whole-body IDs have no side token. Source metadata is authoritative;
  // an explicit null must stay unassigned rather than falling back to a label guess.
- if(detail?.identityNamespace==='Z-Anatomy object name'&&Object.hasOwn(detail,'laterality')){
+ if(detail && Object.hasOwn(detail,'laterality') &&
+  (detail.identityNamespace==='Z-Anatomy object name'||(detail.layer==='organs'&&/^detail:whole-source(?:-|:)/.test(id)))){
   return detail.laterality==='L'||detail.laterality==='R'?detail.laterality:null;
  }
  // Audited Z-Anatomy object suffixes .l/.r are preserved as _l/_r in GLB names.
  const zSide=id.match(/(?:^|:)ZA_[^:]+_([lr])$/)?.[1];if(zSide)return zSide.toUpperCase();
  // united-male v1.10: these ten nodes have anatomical_structure_of
  // #VHMRightKidney and parent VH_M_renal_pyramid_R. Original IDs stay intact.
+ // BodyParts3D nasal bones and inferior conchae use numeric source IDs.
+ if(/^BP3D_FJ(3378|3369)$/.test(id))return 'R';
+ if(/^BP3D_FJ(3272|3263)$/.test(id))return 'L';
  if(/^VH_M_renal_pyramid_[a-j]$/.test(id))return 'R';
  if(/^VH_M_(left|right)_renal_artery$/.test(id))return null;
  if(/vas_deferens_[LR]$|thymus_lobe_[LR]$/.test(id))return null;

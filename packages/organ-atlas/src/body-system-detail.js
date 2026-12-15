@@ -1,5 +1,6 @@
 import {wholeOrganColor,tissuePalette,vesselColor} from './anatomy-palette.js';
 import * as T from 'three';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadCompressedGlb} from './load-glb.js';
 import {disposeDetailModel} from './detail-resources.js';
@@ -19,7 +20,7 @@ export async function loadBodySystemDetail(region,identities,notice){
   notice};
  try{
   for(const file of files){
-   const source=(await loadCompressedGlb('./models/current/'+file,new GLTFLoader())).scene;
+   const source=(await loadCompressedGlb('./models/current/'+file,new GLTFLoader().setMeshoptDecoder(MeshoptDecoder))).scene;
    source.updateMatrixWorld(true);root.add(source);
    const meshes=[],oldMaterials=new Set();source.traverse(m=>{if(m.isMesh){meshes.push(m);oldMaterials.add(m.material)}});
    for(const m of meshes){

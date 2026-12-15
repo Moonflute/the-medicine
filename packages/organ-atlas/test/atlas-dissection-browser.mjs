@@ -47,6 +47,7 @@ try{
  assert.equal(Number(await page.locator('#viewport').getAttribute('data-visible-parts')),beforeVisible,'fade removed geometry instead of desaturating it');
  assertCameraStable(faded.camera,camera,'fade moved the camera');
 
+ await page.locator('.settings-group').filter({has:page.locator('#model-quality')}).locator(':scope > summary').click();
  const documentStart=await page.evaluate(()=>performance.timeOrigin);
  for(const quality of ['original','light']){
   await page.selectOption('#model-quality',quality);
@@ -70,6 +71,33 @@ try{
  await page.click('#selection-clear');
  await page.waitForFunction(()=>{const q=window.organAtlas.exportView().inspection;return !q.hiddenParts.length&&!q.fadedParts.length});
  assertCameraStable((await page.evaluate(()=>window.organAtlas.exportView())).camera,camera,'dissection history moved the camera');
+
+ await page.uncheck('#multi-select-toggle');
+ await page.click('#settings-close');
+ await page.click('#body');
+ const browse=async value=>{
+  await page.waitForFunction(()=>document.querySelector('#viewport').dataset.model==='skeleton'&&!document.querySelector('#body-browse-mode').disabled);
+  await page.selectOption('#body-browse-value',value);
+  await page.waitForFunction(()=>!document.querySelector('#body-browse-mode').disabled);
+ };
+ await browse('urinary');
+ await page.click('#settings-toggle');
+ for(const side of ['L','R','']){
+  await page.selectOption('#part-side',side);
+  await page.waitForFunction(value=>window.organAtlas.exportView().inspection.side===value&&
+   Number(document.querySelector('#viewport').dataset.visibleParts)===(value?2:5),side);
+ }
+ await page.click('#settings-close');
+ await browse('all');
+ const beforePick=await page.evaluate(()=>window.organAtlas.exportView().camera);
+ await page.selectOption('#part-picker',{label:'Right Parietal bone'});
+ assertCameraStable((await page.evaluate(()=>window.organAtlas.exportView())).camera,beforePick,'whole-body selection moved the camera');
+ await browse('digestive');
+ await page.selectOption('#part-picker',{label:'Stomach'});
+ await page.click('#settings-toggle');
+ await page.click('#selection-undo');
+ await page.waitForFunction(()=>!window.organAtlas.exportView().inspection.part);
+ assert.deepEqual((await page.evaluate(()=>window.organAtlas.exportView())).selectedPartIds,[],'previous filter selection leaked across scopes');
 
  const materialErrors=errors.filter(error=>!error.includes('fonts.googleapis.com')&&error!=='Failed to load resource: net::ERR_NETWORK_ACCESS_DENIED');
  assert.equal(materialErrors.length,0,materialErrors.join('\n'));

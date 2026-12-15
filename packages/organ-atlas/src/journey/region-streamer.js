@@ -32,7 +32,7 @@ export class JourneyRegionStreamer{
  prefetch(key){
   if(this.ready?.manifest.key===key||this.pending===key||Date.now()-(this.failed.get(key)||0)<15000)return;
   this.clear();const token=this.token;this.pending=key;
-  this.load(key).then(asset=>{if(this.token!==token){asset.dispose();return;}this.ready=asset;this.pending=null;}).catch(()=>{if(this.token===token){this.pending=null;this.failed.set(key,Date.now());}});
+  this.abort=new AbortController();this.load(key,this.abort.signal).then(asset=>{if(this.token!==token){asset.dispose();return;}this.ready=asset;this.pending=null;}).catch(()=>{if(this.token===token){this.pending=null;this.failed.set(key,Date.now());}});
  }
  choose(current,view,direction,preferred){
   const id=current.field.region(view.position),options=this.options(current.manifest,id),ranked=[];
@@ -53,6 +53,6 @@ export class JourneyRegionStreamer{
   return null;
  }
  take(key){if(this.ready?.manifest.key!==key)return null;const result=this.ready;this.ready=null;this.token++;this.pending=null;this.cooldown=performance.now()+900;return result;}
- clear(){this.token++;this.ready?.dispose();this.ready=null;this.pending=null;}
+ clear(){this.token++;this.abort?.abort();this.abort=null;this.ready?.dispose();this.ready=null;this.pending=null;}
  dispose(){this.clear();this.manifests?.clear();}
 }

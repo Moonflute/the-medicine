@@ -72,7 +72,9 @@ jobs:
         run: npm run lint
 
       - name: Verify organ atlas contracts
-        run: node scripts/test-atlas-contracts.mjs
+        run: |
+          node scripts/test-atlas-contracts.mjs
+          node --test ../../packages/organ-atlas/test/atlas-integrity.test.mjs ../../packages/organ-atlas/test/selection-history.test.mjs
 
       - name: Verify internal exploration
         run: |

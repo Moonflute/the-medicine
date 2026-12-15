@@ -6,4 +6,3 @@ export const contextGroups=[
  {id:'upper-digestive',members:['stomach','esophagus'],controlId:'upper-digestive-context',label:'식도·위 함께 보기',description:'BodyParts3D 원본 좌표와 상대 크기를 유지한 식도·위 외형입니다. 접합을 위한 임의 변형은 하지 않았습니다. 조직층·괄약근·십이지장과 HRA 전신 정합은 미구현입니다.'}
 ];
 export function contextGroupFor(id){return contextGroups.find(group=>group.members.includes(id))??null;}
-contextGroups.push({id:'oral-region',members:['mouth','tonsils'],controlId:'oral-context',label:'구강·침샘·구개편도 함께 보기',description:'동일한 HRA 원본 좌표로 23개 구조를 조합했습니다. 구개편도는 구인두 구조이며 구강과 동일한 임상 분류로 취급하지 않습니다. 인두 전체 벽·편도 기둥·인두편도·혀편도·침샘관은 포함하지 않습니다.'});

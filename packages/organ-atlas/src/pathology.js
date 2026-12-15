@@ -30,7 +30,6 @@ vasculature:[p('vascular','대동맥 질환 위치','aortic|aorta','#c7986f','�
 };
 export const physiologicalMotion={heart:{target:'^VH_M_(?:heart_(?:left|right)_ventricle|(?:left|right)_cardiac_atrium)$',frequency:1.1,amplitude:.018,label:'수축·이완 개념 모션'},lungs:{target:'bronchopulmonary_segment',frequency:.22,amplitude:.012,label:'호흡 개념 모션'}};
 
-pathology.stomach=[];pathology.esophagus=[];
 pathology.mouth=[{...p('parotitis','귀밑샘 종창','^VH_M_parotid_gland_[LR]$','#c58a84','귀밑샘 한쪽 또는 양쪽의 종창을 개념적 확대로 비교합니다. 확대 강도는 임상 중증도가 아니며 주변 피부·조직 변형과 침샘관 폐쇄는 재현하지 않습니다.','expand',.12),references:['https://www.cdc.gov/mumps/hcp/clinical-signs/index.html']}];
 // References support the qualitative feature, not the mesh deformation or its scale.
 for(const [organ,id,references] of [
@@ -40,13 +39,25 @@ for(const [organ,id,references] of [
 ])pathology[organ].find(s=>s.id===id).references=references;
 pathology.tonsils=[{...p('tonsillitis','편도염 · 발적·종창','^VH_M_palatine_tonsil_[LR]$','#c87f86','구개편도의 발적과 종창을 색·개념적 확대로 표시합니다. 삼출물·편도주위농양·기도 폐쇄·감염 원인은 재현하지 않습니다. 표현 강도는 임상 등급이 아닙니다.','expand',.12),references:['https://111.wales.nhs.uk/Tonsillitis/']}];
 
-pathology.nose=[];pathology.ears=[];
-
-pathology.gallbladder=[];pathology.larynx=[];
-
 pathology.thyroid=[{...p('goiter','갑상선종 · 엽 비대','^FJ367[12]_', '#c7949b','갑상선엽의 크기 증가를 비교하는 개념 모형입니다. 부갑상선·혈관·신경은 확대하지 않습니다. 결절·호르몬 수치·기도 압박과 주변 조직의 이동은 재현하지 않으며, 강도는 임상 중증도가 아닙니다.','expand',.18),references:['https://www.niddk.nih.gov/health-information/endocrine-diseases/hashimotos-disease','https://www.niddk.nih.gov/health-information/endocrine-diseases/graves-disease']}];
-pathology.adrenals=[];
-pathology.testes=[];
-pathology.pharynx=[];
 
+pathology.stomach=[{...p("gastritis","위염 · 위점막","^BP3D_stomach$","#da5343","염증이 생기는 위의 위치를 강조합니다. 점막은 비교 단면에서만 표시하며 위 전체에 병변이 있다는 뜻은 아닙니다.","highlight",0),
+ references:['https://www.niddk.nih.gov/health-information/digestive-diseases/gastritis-gastropathy/definition-facts']}];
+pathology.esophagus=[{...p("esophagitis","식도염 · 식도 점막","^BP3D_esophagus$","#db594b","식도 내벽의 염증을 비교 단면에 표시합니다. 3D 외형은 식도의 위치를 보여주며 병변의 길이와 원인은 구분하지 않습니다.","highlight",0),
+ references:['https://www.mayoclinic.org/diseases-conditions/esophagitis/symptoms-causes/syc-20361224']}];
+pathology.gallbladder=[{...p("cholecystitis","담낭염 · 담낭벽","^VH_M_gallbladder$","#cb5438","담낭 외형을 강조하고 비교 단면에 담낭벽의 염증을 표시합니다. 담관과 담낭관은 그대로 유지합니다.","highlight",0),
+ references:['https://www.mayoclinic.org/diseases-conditions/cholecystitis/symptoms-causes/syc-20364867']}];
+pathology.nose=[{...p("nasal-fracture","코뼈 골절 · 위치","^BP3D_FJ(3378|3272)$","#ce6846","코뼈 골절이 발생할 수 있는 뼈를 표시합니다. 골절선이나 전위 방향은 추정하지 않습니다.","highlight",0),
+ references:['https://www.mayoclinic.org/diseases-conditions/broken-nose/symptoms-causes/syc-20370439']}];
+pathology.ears=[{...p("myringitis","고막염 · 고막","^OpenEar_ZETA_Tympanic_membrane$","#dd4e46","염증이 생기는 고막을 강조합니다. 개별 수포나 고막 천공은 재현하지 않습니다.","opacity",0.9),
+ references:['https://www.msdmanuals.com/professional/ear-nose-and-throat-disorders/middle-ear-and-tympanic-membrane-disorders/myringitis']}];
+pathology.pharynx=[{...p("pharyngeal-weakness","삼킴곤란 · 인두수축근","_(inferior|middle|superior)_pharyngeal_constrictor$","#c38841","인두기 삼킴에 관여하는 수축근을 표시합니다. 근력 저하는 삼킴곤란의 여러 기전 중 하나로, 실제 기능이나 흡인 위험을 판정하지 않습니다.","highlight",0),
+ references:['https://my.clevelandclinic.org/health/diseases/21195-dysphagia-difficulty-swallowing']}];
+pathology.larynx=[{...p("epiglottitis","후두개염 · 후두개 위치","^VH_M_epiglottic_cartilage$","#d94f3b","후두개 연골을 기준으로 주변 점막이 부을 수 있는 위치를 표시합니다. 연골 자체를 팽창시키거나 기도 폐쇄 정도를 추정하지 않습니다.","highlight",0),
+ references:['https://my.clevelandclinic.org/health/diseases/17844-epiglottitis']}];
+pathology.adrenals=[{...p("adrenal-hyperplasia","부신 과형성 · 비대","_adrenal_gland$","#cd8028","부신 비대를 개념적으로 표현합니다. 좌측 또는 우측으로 범위를 좁힐 수 있으며 호르몬 분비량과 조직 변화는 계산하지 않습니다.","expand",0.14),
+ references:['https://my.clevelandclinic.org/health/diseases/16448-hyperaldosteronism']}];
+pathology.testes=[{...p("orchitis","고환염 · 종창","_testis$","#cc5847","고환의 염증과 종창을 색과 크기로 표현합니다. 부고환 침범이나 감염 원인은 구분하지 않습니다.","expand",0.12),
+ references:['https://www.mayoclinic.org/diseases-conditions/orchitis/diagnosis-treatment/drc-20375865']}];
+pathology.skeleton=[];
 attachStagedPathology(pathology);

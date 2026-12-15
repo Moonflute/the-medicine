@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {sourceLaterality} from './src/laterality.js';
-const manifest=JSON.parse(fs.readFileSync('../../tmp/atlas-qa/z-system-evaluated/runtime-manifest.json'));
+const manifest=JSON.parse(fs.readFileSync(new URL('./static/models/current/z-whole-manifest.json',import.meta.url)));
 let left=0,right=0,unassigned=0;
 const reviewedUnsuffixed={
  'Intra-articular ligament of head of rib':'L','Iliocostalis colli muscle':'L','Left testicular artery':'L',

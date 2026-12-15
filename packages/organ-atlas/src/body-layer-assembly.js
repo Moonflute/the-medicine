@@ -1,5 +1,6 @@
 import {Group} from 'three';
-import {scopeLayers} from './body-browse.js';
+import {layerFiles} from './render-packs.js';
+import {initialLayers,scopeLayers} from './body-browse.js';
 import {loadBodySystemDetail} from './body-system-detail.js';
 import {disposeDetailModel,registerDetailController,unregisterDetailController} from './detail-resources.js';
 
@@ -8,11 +9,11 @@ import {disposeDetailModel,registerDetailController,unregisterDetailController} 
 export function createBodyLayerAssembly(manifest,{load=loadBodySystemDetail}={}){
  const root=new Group(),loaded=new Map(),pending=new Map(),desired=new Map(),releasePending=new Set();
  const assets=new Map(manifest.assets.map(asset=>[asset.layer,asset]));
- let disposed=false,fasciaVisible=false;
+ let disposed=false,fasciaVisible=false,region=null;
  root.userData.detail={id:'whole-source-body',kind:'source-surface',title:'전신 계통',revision:1,
   renderingQuality:'light',references:[manifest.source.url],assets:[],notice:manifest.status,
   sourceFrame:{unitScale:1,displayCenter:[...manifest.displayFrame.center],displayScale:manifest.displayFrame.scale}};
- function syncAssets(){root.userData.detail.assets=[...loaded.values()].flatMap(model=>model.userData.detail.assets);root.userData.detail.layerState=manifest.assets.map(({layer})=>({layer,loaded:loaded.has(layer),visible:desired.get(layer)===true}));}
+ function syncAssets(){root.userData.detail.assets=manifest.assets.flatMap(a=>loaded.get(a.layer)?.userData.detail.assets||[]);root.userData.detail.layerState=manifest.assets.map(({layer})=>({layer,loaded:loaded.has(layer),visible:desired.get(layer)===true}));}
  function applyCategories(model){model.traverse(mesh=>{if(mesh.isMesh&&mesh.userData.detail?.displayCategory==='fascia')mesh.visible=fasciaVisible;});}
  function setFasciaVisible(visible){
   if(disposed)throw Error('Body assembly disposed');
@@ -27,13 +28,16 @@ export function createBodyLayerAssembly(manifest,{load=loadBodySystemDetail}={})
   if(!visible)return null;
   if(pending.has(layer))return pending.get(layer);
   const request=(async()=>{
-   const model=await load({id:'whole-source-'+layer,label:layer,file:asset.file,count:asset.count,
+   const files=layerFiles(asset,region);
+   if(!files.length)throw Error('이 부위에 표시할 계통이 없습니다.');
+   const model=await load({id:'whole-source-'+layer,label:layer,file:files[0].file,files:files.map(f=>f.file),count:files.reduce((n,f)=>n+f.count,0),
     includeBase:false,unitScale:1,source:manifest.source,displayFrame:manifest.displayFrame},manifest.identities,manifest.status);
-   if(disposed||releasePending.has(layer)){disposeDetailModel(model);releasePending.delete(layer);return null;}
+   if(disposed||pending.get(layer)!==request){disposeDetailModel(model);return null;}
+   if(releasePending.has(layer)){disposeDetailModel(model);releasePending.delete(layer);return null;}
    applyCategories(model);model.visible=desired.get(layer)===true;loaded.set(layer,model);root.add(model);delete root.userData.groupedExplosion;syncAssets();return model;
   })();
   pending.set(layer,request);
-  try{return await request;}catch(error){desired.set(layer,false);syncAssets();throw error;}finally{if(pending.get(layer)===request)pending.delete(layer);}
+  try{return await request;}catch(error){if(pending.get(layer)===request){desired.set(layer,false);syncAssets();}throw error;}finally{if(pending.get(layer)===request)pending.delete(layer);}
  }
  async function restore(state){
   if(!Array.isArray(state?.layers))throw Error('Invalid saved body layers');
@@ -54,7 +58,20 @@ export function createBodyLayerAssembly(manifest,{load=loadBodySystemDetail}={})
   for(const model of loaded.values()){disposeDetailModel(model);model.removeFromParent();}
   loaded.clear();desired.clear();releasePending.clear();syncAssets();
  }
- const controller={root,setVisible,setFasciaVisible,restore,dispose,releaseHidden,scopeLayers:(mode,value)=>scopeLayers(mode,value,manifest.assets),getState:()=>manifest.assets.map(({layer})=>({layer,
+ function setScope(mode,value){
+  const next=mode==='region'&&value!=='all'?value:null;
+  if(region!==next){
+   pending.clear();releasePending.clear();
+   for(const [layer,model] of loaded){
+    const asset=assets.get(layer),files=r=>layerFiles(asset,r).map(f=>f.file).join('|');
+    if(files(region)===files(next))continue;
+    disposeDetailModel(model);model.removeFromParent();loaded.delete(layer);desired.delete(layer);
+   }
+   region=next;delete root.userData.groupedExplosion;syncAssets();
+  }
+  return initialLayers(mode,value,manifest.assets);
+ }
+ const controller={root,setScope,setVisible,setFasciaVisible,restore,dispose,releaseHidden,scopeLayers:(mode,value)=>scopeLayers(mode,value,manifest.assets).filter(layer=>layerFiles(assets.get(layer),mode==='region'&&value!=='all'?value:null).length),getState:()=>manifest.assets.map(({layer})=>({layer,
   loaded:loaded.has(layer),loading:pending.has(layer),visible:desired.get(layer)===true}))};
  registerDetailController(root,controller);return controller;
 }

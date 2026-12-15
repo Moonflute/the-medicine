@@ -360,10 +360,6 @@ export const assetRevisions={
     "sha256": "f366c391ad855de3ad1a133682311534a6968284b6ac703ae47e1c9be83ee27b",
     "bytes": 16474
   },
-  "./models/current/thymus.glb.gz": {
-    "sha256": "a04a285d2b59ced8059586efce3c32c0628a80deb003be4979764878f83cca00",
-    "bytes": 29959
-  },
   "./models/current/thyroid-light.glb.gz": {
     "sha256": "e8e7ea0b2f429bd2784ac7bb88c1ae34ec3495ab043d6a3bdf7a2e378b9226ca",
     "bytes": 815686
@@ -371,14 +367,6 @@ export const assetRevisions={
   "./models/current/thyroid.glb.gz": {
     "sha256": "35ac3bb9df31593bdb4c549196082e0d57b8435cfc46cc4bcf196825a0ccc5bb",
     "bytes": 898296
-  },
-  "./models/current/tonsils-light.glb.gz": {
-    "sha256": "d362c26c21839b314df32996bf5c9e978e3d16c465af888b974ff6067cfb3a88",
-    "bytes": 167901
-  },
-  "./models/current/tonsils.glb.gz": {
-    "sha256": "9c04fcdeb5506471d36daac2f9004218b654dd8f438ba3e3e66b53947f035a03",
-    "bytes": 278654
   },
   "./models/current/ureters-light.glb.gz": {
     "sha256": "fc792bf1d8de530b19ffbc52de050ba25c42034d4cf721c0773a88211b1159d5",

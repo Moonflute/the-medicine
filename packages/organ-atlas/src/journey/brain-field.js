@@ -103,7 +103,9 @@ export function createBrainAsset(manifest,geometry){
  const regions=new Uint8Array(manifest.vertices);for(const p of manifest.parts)regions.fill(p.id,p.vertexStart,p.vertexStart+p.vertexCount);geometry.setAttribute('region',new T.BufferAttribute(regions,1));
  const root=new T.Group(),material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.86}),meshes=[];
  for(const layer of ['L','R','deep']){
-  const selected=manifest.parts.filter(p=>layer==='deep'?p.layer===1:p.layer===0&&p.hemisphere===layer),indices=Uint32Array.from(selected.flatMap(p=>Array.from(geometry.index.array.subarray(p.indexStart,p.indexStart+p.indexCount))));
+  const selected=manifest.parts.filter(p=>layer==='deep'?p.layer===1:p.layer===0&&p.hemisphere===layer),indices=new Uint32Array(selected.reduce((sum,p)=>sum+p.indexCount,0));
+  let offset=0;
+  for(const p of selected){indices.set(geometry.index.array.subarray(p.indexStart,p.indexStart+p.indexCount),offset);offset+=p.indexCount;}
   const g=new T.BufferGeometry();for(const [name,attribute]of Object.entries(geometry.attributes))g.setAttribute(name,attribute);g.setIndex(new T.BufferAttribute(indices,1));g.computeBoundingBox();
   // computeBoundingBox sees shared vertices; use only this layer's source bounds.
   g.boundingBox.makeEmpty();for(const p of selected)g.boundingBox.union(new T.Box3(new T.Vector3(...p.bounds.min),new T.Vector3(...p.bounds.max)));

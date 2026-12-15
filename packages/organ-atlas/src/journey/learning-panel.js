@@ -1,9 +1,10 @@
 import {structureLesson,examplesFor,connectedStructures,clinicalExamples} from './learning-data.js';
+import {atlasLocation} from './atlas-entry.js';
 import {relatedRegions} from './study-tours.js';
 
 export class JourneyLearningPanel{
- constructor(dialog,{onToggle,onExample,onHighlight,onTravel=()=>{},onDetails=()=>{},onExposure=()=>{}}){
-  this.onToggle=onToggle;this.onExample=onExample;this.onHighlight=onHighlight;this.onTravel=onTravel;this.onDetails=onDetails;this.onExposure=onExposure;
+ constructor(dialog,{onToggle,onAtlas,onExample,onHighlight,onTravel=()=>{},onDetails=()=>{},onExposure=()=>{}}){
+  this.onAtlas=onAtlas;this.onToggle=onToggle;this.onExample=onExample;this.onHighlight=onHighlight;this.onTravel=onTravel;this.onDetails=onDetails;this.onExposure=onExposure;
   this.element=document.createElement('section');this.element.id='journey-learning';this.element.className='journey-learning';this.element.hidden=true;
   this.element.setAttribute('aria-label','현재 구조와 병태');
   this.element.innerHTML=`<div class="journey-learning-head"><b>구조 · 병태</b><button aria-label="구조 설명 닫기">×</button></div>
@@ -38,6 +39,11 @@ export class JourneyLearningPanel{
   }
   for(const feature of manifest.surfaceFeatures?.features||[])if(feature.part===part.id&&!connections.textContent.includes(feature.name)){const button=document.createElement('button');button.textContent=feature.name;button.onclick=()=>{this.onToggle(false);this.onHighlight(feature.sourceId);};connections.append(button);}
   const actions=this.element.querySelector('.journey-anatomy-actions');actions.replaceChildren();
+  const location=atlasLocation(manifest.key,part);
+  if(location&&this.onAtlas){
+   const locate=document.createElement('button');locate.textContent='해부모형에서 보기';
+   locate.onclick=()=>this.onAtlas(location);actions.append(locate);
+  }
   for(const link of relatedRegions(manifest,part)){const button=document.createElement('button');button.textContent=link.label+' →';button.onclick=()=>this.onTravel(link);actions.append(button);}
   if(manifest.detailAsset&&['heart'].includes(part.kind)||native){const button=document.createElement('button');button.textContent='원본 판엽 관찰';button.setAttribute('aria-pressed',String(native));button.onclick=async()=>{button.disabled=true;try{const result=await this.onDetails(!native);if(result)button.setAttribute('aria-pressed',String(!native));}finally{button.disabled=false;}};actions.append(button);const note=document.createElement('p');note.className='journey-detail-note';note.textContent='폐동맥판 3개와 방실판 일부의 원본 판엽 · 건삭과 전체 판막은 미포함';actions.append(note);}
   for(const detail of details.filter(d=>d.part===part.id)){const button=document.createElement('button');button.textContent=detail.name;button.onclick=()=>{this.onToggle(false);this.onHighlight(detail.sourceId);};actions.append(button);}

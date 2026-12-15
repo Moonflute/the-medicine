@@ -84,18 +84,6 @@
     ]
   },
   {
-    "organId": "tonsils",
-    "scenarioId": "tonsillitis",
-    "diseaseId": "02 Diseases/17 이비인후과/급성 편도염 (Acute Tonsillitis).md",
-    "diseaseSlug": "MTcg7J2067mE7J247ZuE6rO8L-q4ieyEsSDtjrjrj4Tsl7wgKEFjdXRlIFRvbnNpbGxpdGlzKS5tZA",
-    "title": "급성 편도염 (Acute Tonsillitis)",
-    "relationship": "qualitative-example",
-    "scopeNote": "성인 남성 구개편도 외형에서 발적·종창만 개념적으로 표시합니다. 삼출물·편도주위농양·기도 폐쇄를 재현하거나 원인균·임상 중증도를 판정하지 않습니다.",
-    "references": [
-      "https://111.wales.nhs.uk/Tonsillitis/"
-    ]
-  },
-  {
     "organId": "thyroid",
     "scenarioId": "goiter",
     "diseaseId": "02 Diseases/04 내분비/그레이브스병 (Graves' Disease).md",
@@ -112,5 +100,50 @@
     "title": "하시모토 갑상샘염 (Hashimoto's Thyroiditis)",
     "relationship": "qualitative-example",
     "scopeNote": "갑상선엽 크기 증가의 개념 예시입니다. 모든 환자에게 갑상선종이 나타나는 것은 아니며, 호르몬 기능·자가항체·결절·압박 및 질환의 전체 경과는 재현하지 않습니다."
+  },
+  {
+    "organId": "stomach",
+    "scenarioId": "gastritis",
+    "diseaseId": "02 Diseases/03 소화기/위장관/위염 및 위병증 (Gastritis and Gastropathy).md",
+    "diseaseSlug": "MDMg7IaM7ZmU6riwL-ychOyepeq0gC_snITsl7wg67CPIOychOuzkeymnSAoR2FzdHJpdGlzIGFuZCBHYXN0cm9wYXRoeSkubWQ",
+    "title": "위염 및 위병증 (Gastritis and Gastropathy)",
+    "relationship": "qualitative-example",
+    "scopeNote": "염증이 생기는 위의 위치를 강조합니다. 점막은 비교 단면에서만 표시하며 위 전체에 병변이 있다는 뜻은 아닙니다."
+  },
+  {
+    "organId": "esophagus",
+    "scenarioId": "esophagitis",
+    "diseaseId": "02 Diseases/03 소화기/위장관/약제성 식도염 (Pill-induced Esophagitis).md",
+    "diseaseSlug": "MDMg7IaM7ZmU6riwL-ychOyepeq0gC_slb3soJzshLEg7Iud64-E7Je8IChQaWxsLWluZHVjZWQgRXNvcGhhZ2l0aXMpLm1k",
+    "title": "약제성 식도염 (Pill-induced Esophagitis)",
+    "relationship": "qualitative-example",
+    "scopeNote": "식도 내벽의 염증을 비교 단면에 표시합니다. 3D 외형은 식도의 위치를 보여주며 병변의 길이와 원인은 구분하지 않습니다."
+  },
+  {
+    "organId": "gallbladder",
+    "scenarioId": "cholecystitis",
+    "diseaseId": "02 Diseases/03 소화기/간담췌/급성 쓸개염 (Acute Cholecystitis).md",
+    "diseaseSlug": "MDMg7IaM7ZmU6riwL-qwhOuLtOy3jC_quInshLEg7JO46rCc7Je8IChBY3V0ZSBDaG9sZWN5c3RpdGlzKS5tZA",
+    "title": "급성 쓸개염 (Acute Cholecystitis)",
+    "relationship": "qualitative-example",
+    "scopeNote": "담낭 외형을 강조하고 비교 단면에 담낭벽의 염증을 표시합니다. 담관과 담낭관은 그대로 유지합니다."
+  },
+  {
+    "organId": "pharynx",
+    "scenarioId": "pharyngeal-weakness",
+    "diseaseId": "02 Diseases/03 소화기/위장관/구인두 삼킴곤란 (Oropharyngeal Dysphagia).md",
+    "diseaseSlug": "MDMg7IaM7ZmU6riwL-ychOyepeq0gC_qtazsnbjrkZAg7IK87YK06rOk656AIChPcm9waGFyeW5nZWFsIER5c3BoYWdpYSkubWQ",
+    "title": "구인두 삼킴곤란 (Oropharyngeal Dysphagia)",
+    "relationship": "qualitative-example",
+    "scopeNote": "인두기 삼킴에 관여하는 수축근을 표시합니다. 근력 저하는 삼킴곤란의 여러 기전 중 하나로, 실제 기능이나 흡인 위험을 판정하지 않습니다."
+  },
+  {
+    "organId": "larynx",
+    "scenarioId": "epiglottitis",
+    "diseaseId": "02 Diseases/14 소아청소년과/소아과 각론/급성 후두개염 (Acute Epiglottitis).md",
+    "diseaseSlug": "MTQg7IaM7JWE7LKt7IaM64WE6rO8L-yGjOyVhOqzvCDqsIHroaAv6riJ7ISxIO2bhOuRkOqwnOyXvCAoQWN1dGUgRXBpZ2xvdHRpdGlzKS5tZA",
+    "title": "급성 후두개염 (Acute Epiglottitis)",
+    "relationship": "qualitative-example",
+    "scopeNote": "후두개 연골을 기준으로 주변 점막이 부을 수 있는 위치를 표시합니다. 연골 자체를 팽창시키거나 기도 폐쇄 정도를 추정하지 않습니다."
   }
 ]

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {labelAnchors} from './imaging/label-anchors.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {registerDetailController} from './detail-resources.js';
@@ -77,16 +78,6 @@ function labelColors(manifest){
  return colors;
 }
 
-function calculateCentroids(volume,labelValues){
- const wanted=new Set(labelValues),sums=new Map([...wanted].map(value=>[value,[0,0,0,0]]));
- const [nx,ny]=volume.dimensions;
- for(let index=0;index<volume.data.length;index++){
-  const value=volume.data[index],sum=sums.get(value);if(!sum)continue;
-  const i=index%nx,j=Math.floor(index/nx)%ny,k=Math.floor(index/(nx*ny));sum[0]+=i;sum[1]+=j;sum[2]+=k;sum[3]++;
- }
- return new Map([...sums].filter(([,sum])=>sum[3]>0).map(([value,sum])=>[value,sum.slice(0,3).map(axis=>Math.round(axis/sum[3]))]));
-}
-
 function normalizeSourceName(label){
  const official=MEDICAL_LABELS.get(label.labelValue)?.[0];
  if(official)return official;
@@ -112,7 +103,7 @@ export async function loadSplAbdomenDetail(){
 
  const labelByValue=new Map(manifest.labelMap.map(label=>[label.labelValue,label]));
  const coreLabels=manifest.core.configuredLabelValues;
- const centroids=calculateCentroids(seg,coreLabels);
+ const anchors=labelAnchors(seg,coreLabels);
  const surfaces=gltf.scene;
  surfaces.traverse(mesh=>{
   if(!mesh.isMesh)return;
@@ -156,15 +147,22 @@ export async function loadSplAbdomenDetail(){
  function renderSlice(){
   const index=indexForPlane(state.crosshairIJK,state.plane),image=ct.renderSliceRGBA(state.plane,index,{level:state.windowLevel.level,windowWidth:state.windowLevel.width,...(state.overlay?{labelVolume:seg,labelColors:colors,labelOpacity:.42}:{})});
   drawCrosshair(image.data,image.width,image.height,{...crosshairPixel(state.crosshairIJK,state.plane)});
-  const texture=new T.DataTexture(image.data,image.width,image.height,T.RGBAFormat,T.UnsignedByteType);texture.colorSpace=T.SRGBColorSpace;texture.minFilter=T.LinearFilter;texture.magFilter=T.LinearFilter;texture.generateMipmaps=false;texture.needsUpdate=true;
-  planeMesh.material.map?.dispose();planeMesh.material.map=texture;planeMesh.material.needsUpdate=true;setPlaneGeometry(planeMesh,ct,state.plane,index);listener(snapshot());
+  let texture=planeMesh.material.map;
+  if(!texture||texture.image.width!==image.width||texture.image.height!==image.height){
+   texture?.dispose();
+   texture=new T.DataTexture(image.data,image.width,image.height,T.RGBAFormat,T.UnsignedByteType);
+   texture.colorSpace=T.SRGBColorSpace;texture.minFilter=T.LinearFilter;texture.magFilter=T.LinearFilter;
+   texture.generateMipmaps=false;planeMesh.material.map=texture;planeMesh.material.needsUpdate=true;
+  }else texture.image.data=image.data;
+  texture.needsUpdate=true;
+  setPlaneGeometry(planeMesh,ct,state.plane,index);listener(snapshot());
  }
  function setPlane(plane){if(!SLICE_PLANES.includes(plane))return;state.plane=plane;renderSlice();}
  function setSlice(index,plane=state.plane){if(!SLICE_PLANES.includes(plane))return;state.crosshairIJK=setPlaneIndex(state.crosshairIJK,plane,index,ct.dimensions);renderSlice();}
  function setCrosshairIJK(ijk){state.crosshairIJK=clampCrosshair(ijk,ct.dimensions);renderSlice();}
  function setWindowPreset(id){const preset=presetById.get(id);if(!preset)return;state.windowPreset=preset.id;state.windowLevel={level:preset.level,width:preset.width};renderSlice();}
  function setOverlay(visible){state.overlay=!!visible;renderSlice();}
- function selectPart(partId){const value=Number(/spl-abdomen-label-(\d+)$/.exec(partId)?.[1]);if(!centroids.has(value))return;state.selectedLabel=value;state.crosshairIJK=clampCrosshair(centroids.get(value),ct.dimensions);renderSlice();}
+ function selectPart(partId){const value=Number(/spl-abdomen-label-(\d+)$/.exec(partId)?.[1]);if(!anchors.has(value))return;state.selectedLabel=value;state.crosshairIJK=clampCrosshair(anchors.get(value),ct.dimensions);renderSlice();}
  const controller={root,getState:()=>[],getImagingState:snapshot,setPlane,setSlice,setCrosshairIJK,setWindowPreset,setOverlay,selectPart,subscribe(callback){listener=typeof callback==='function'?callback:()=>{};listener(snapshot());return()=>{listener=()=>{}}},dispose(){listener=()=>{};ct.dispose();seg.dispose();disposeTree(root)}};
  registerDetailController(root,controller);renderSlice();return root;
 }

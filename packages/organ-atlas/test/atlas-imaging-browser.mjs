@@ -18,6 +18,7 @@ try{
  assert.equal(requests.some(url=>url.includes('/imaging/spl-abdomen/')),false,'normal liver view eagerly requested imaging assets');
 
  await page.click('#settings-toggle');
+ await page.locator('.settings-group').filter({has:page.locator('#detail-model')}).locator(':scope > summary').click();
  await page.selectOption('#detail-model','spl-abdomen-ct');
  await page.waitForFunction(()=>window.organAtlas?.exportView?.()?.detailModel?.id==='spl-abdomen-ct',{timeout:60000});
  const view=await page.evaluate(()=>window.organAtlas.exportView());
@@ -35,6 +36,8 @@ try{
  assert.ok(manifest.segmentation.unmappedLabelValues.includes(699));
  assert.equal(manifest.labelMap.some(label=>label.labelValue===699),false);
 
+ const openStorage=()=>page.locator('.settings-group').filter({has:page.locator('[data-local-save]')}).locator(':scope > summary').click();
+ await openStorage();
  const saveButton=page.locator('[data-local-save]');
  assert.equal(await saveButton.isDisabled(),false,'localhost should support per-device model storage');
  await saveButton.click();
@@ -47,10 +50,12 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#viewport')?.dataset.model==='liver',{timeout:30000});
  await page.click('#settings-toggle');
+ await page.locator('.settings-group').filter({has:page.locator('#detail-model')}).locator(':scope > summary').click();
  await page.selectOption('#detail-model','spl-abdomen-ct');
  await page.waitForFunction(()=>window.organAtlas?.exportView?.()?.detailModel?.id==='spl-abdomen-ct',{timeout:60000});
  expectedOfflineImaging=false;
  await page.unroute('**/imaging/spl-abdomen/**');
+ await openStorage();
  await page.click('[data-local-clear]');
  await page.waitForFunction(()=>document.querySelector('.local-model-controls output')?.textContent.includes('0.0 MB'));
 

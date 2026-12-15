@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {atlasEntry} from './atlas-entry.js';
 import {loadJourney,loadJourneyManifest} from './assets.js';
 import {JourneyFlow} from './flow.js';
 import {JourneyAnatomyFocus,JourneyNativeDetails} from './anatomy.js';
@@ -23,7 +24,7 @@ import {JourneyEnvironment} from './environment.js';
 import './viewer.css';
 
 // Loaded only on entry. The atlas keeps its camera/selection and pauses its GPU.
-export async function openJourney({onClose=()=>{},initialMode='upper'}={}){
+export async function openJourney({onClose=()=>{},onAtlas,organ,partId,initialMode='upper'}={}){
  const dialog=document.createElement('dialog');dialog.className='journey';dialog.setAttribute('aria-label','1인칭 내부 탐험');
  dialog.innerHTML=`<div class="journey-top"><button class="journey-back" aria-label="해부모형으로 돌아가기">← <span>해부모형</span></button><button class="journey-location" aria-label="현재 구조 설명과 병태" aria-expanded="false" aria-controls="journey-learning"><small>INTERNAL EXPLORER · 재구성 모델</small><strong aria-live="polite">준비 중</strong><span class="journey-info-mark" aria-hidden="true">ⓘ</span></button><button class="journey-travel-toggle" aria-expanded="false" aria-controls="journey-destinations">부위 이동 <span aria-hidden="true">⌖</span></button></div>
  <div class="journey-stage"><div class="journey-message" role="status">내부 공간을 준비하고 있어요…</div><div class="journey-reticle" aria-hidden="true"></div><div class="journey-feedback" role="status"></div><div class="journey-map" hidden><div class="journey-map-modes" role="group" aria-label="위치도 방향"><button data-projection="side">옆</button><button data-projection="front">앞</button></div><canvas width="240" height="380" aria-label="현재 위치와 시선 방향"></canvas><span class="journey-map-caption">뒤 P · 앞 A</span></div>
@@ -35,11 +36,12 @@ export async function openJourney({onClose=()=>{},initialMode='upper'}={}){
  const find=s=>dialog.querySelector(s),stage=find('.journey-stage'),message=find('.journey-message'),travelToggle=find('.journey-travel-toggle'),map=find('.journey-map'),help=find('.journey-help');
  const hintControl=document.createElement('label');hintControl.className='journey-hint-control';hintControl.innerHTML='입구 · 구조 이름 표시 <input type="checkbox" checked>';help.insertBefore(hintControl,find('.journey-notice'));
  let renderer,controls,asset,closed=false,loading=false,transitioning=false,request=0,dirty=true,last=0,lastHud=0,lastRegion=0,lastFeedback='',feedbackUntil=0,observer,frameId=0,wayfinding,minimap,boundaryGuide,clinical,learning,destinations,routeGuide,transfers,network,directNetwork,flow,anatomy,nativeDetails,physiology,study,focusName='',previousView=null;
- const streamer=new JourneyRegionStreamer(loadJourney);
+ const streamer=new JourneyRegionStreamer(loadJourney),lifetime=new AbortController();
+ let partsById=new Map();
  const flowControl=document.createElement('label');flowControl.className='journey-hint-control';flowControl.innerHTML='흐름 방향 · 학습용 <input type="checkbox">';help.insertBefore(flowControl,find('.journey-notice'));flowControl.querySelector('input').checked=!matchMedia('(prefers-reduced-motion: reduce)').matches;flowControl.querySelector('input').onchange=e=>{if(flow)flow.enabled=e.target.checked;dirty=true;};
  const motionControl=document.createElement('label');motionControl.className='journey-hint-control';motionControl.innerHTML='생리 주기 · 학습용 <input type="checkbox">';help.insertBefore(motionControl,find('.journey-notice'));motionControl.querySelector('input').onchange=e=>{if(physiology)physiology.enabled=e.target.checked;if(e.target.checked){flowControl.querySelector('input').checked=true;if(flow)flow.enabled=true;}dirty=true;};
  const cleanups=[],listen=(target,event,fn)=>{target.addEventListener(event,fn);cleanups.push(()=>target.removeEventListener(event,fn));};
- const close=()=>{if(closed)return;closed=true;request++;cancelAnimationFrame(frameId);controls?.dispose();wayfinding?.dispose();minimap?.dispose();boundaryGuide?.dispose();clinical?.dispose();learning?.dispose();destinations?.dispose();routeGuide?.dispose();flow?.dispose();nativeDetails?.dispose();physiology?.dispose();study?.dispose();streamer.dispose();observer?.disconnect();asset?.dispose();renderer?.dispose();renderer?.forceContextLoss();cleanups.forEach(fn=>fn());dialog.close();dialog.remove();document.documentElement.style.overflow=previousOverflow;notifyHost(false);onClose();};
+ const close=()=>{if(closed)return;closed=true;lifetime.abort();request++;cancelAnimationFrame(frameId);controls?.dispose();wayfinding?.dispose();minimap?.dispose();boundaryGuide?.dispose();clinical?.dispose();learning?.dispose();destinations?.dispose();routeGuide?.dispose();flow?.dispose();nativeDetails?.dispose();physiology?.dispose();study?.dispose();streamer.dispose();observer?.disconnect();asset?.dispose();renderer?.dispose();renderer?.forceContextLoss();cleanups.forEach(fn=>fn());dialog.close();dialog.remove();document.documentElement.style.overflow=previousOverflow;notifyHost(false);onClose();};
  find('.journey-back').onclick=close;listen(dialog,'cancel',e=>{e.preventDefault();if(controls?.consumeEscape()||document.pointerLockElement)return;if(destinations&&!destinations.hidden){toggleDestinations(false);return;}if(learning&&!learning.hidden){toggleLearning(false);return;}if(!help.hidden){toggleHelp(false);return;}close();});listen(window,'pagehide',e=>{if(!e.persisted)close();});
  try{renderer=new T.WebGLRenderer({antialias:true,alpha:false});}catch(error){message.textContent='이 환경에서는 3D 탐험을 열 수 없어요. 해부모형으로 돌아가 주세요.';console.error(error);return;}
  const canvas=renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('aria-label','1인칭 탐험. W A S D로 이동, Q E로 화면 아래·위 이동, 화면 한 번 클릭 후 마우스 움직임 또는 방향키로 시선 회전');stage.prepend(canvas);
@@ -59,7 +61,8 @@ export async function openJourney({onClose=()=>{},initialMode='upper'}={}){
  const feedback=(text,duration=0)=>{if(text!==lastFeedback){lastFeedback=text;find('.journey-feedback').textContent=text;}feedbackUntil=duration?performance.now()+duration:0;};
  const syncInput=()=>{if(controls)controls.enabled=!loading&&!transitioning&&help.hidden&&(!learning||learning.hidden)&&(!destinations||destinations.hidden);};
  const toggleHelp=value=>{if(value&&learning&&!learning.hidden)toggleLearning(false);if(value&&destinations&&!destinations.hidden)toggleDestinations(false);help.hidden=!value;find('.journey-help-toggle').setAttribute('aria-expanded',String(value));controls?.clear();syncInput();if(!value)canvas.focus({preventScroll:true});};
- const currentPart=()=>asset?.manifest.parts.find(p=>p.id===(asset.inspect?.(camera)||asset.field.region(camera.position.toArray())));
+ // A deep brain pick raycasts all exposed layers. Resolve it just once per HUD update.
+ const currentPart=()=>asset&&partsById.get(asset.inspect?.(camera)||asset.field.region(camera.position.toArray()));
  const badge=document.createElement('button');badge.className='journey-clinical-badge';badge.hidden=true;stage.append(badge);
  const heading=document.createElement('span');heading.className='journey-heading';heading.setAttribute('aria-label','현재 시선의 해부학적 방향');heading.title='인체 기준 방향 · 이동 조작은 현재 화면 기준';stage.append(heading);
  const focusBadge=document.createElement('button');focusBadge.className='journey-feature-badge';focusBadge.hidden=true;stage.append(focusBadge);
@@ -69,7 +72,7 @@ export async function openJourney({onClose=()=>{},initialMode='upper'}={}){
  const learningState=()=>({native:!!nativeDetails?.enabled,exposed:!!asset?.field.exposed,mode:asset?.field.mode,details:nativeDetails?.enabled?nativeDetails.records:[]});
  const syncClinical=()=>{learning?.syncExample(clinical?.active);badge.hidden=!clinical?.active;badge.textContent=clinical?.active?clinicalExamples[clinical.active.id].english+' · 해제 ×':'';if(wayfinding){const active=clinical?.active;if(active?.position){const point=new T.Vector3(...active.position),shape=clinical.field.shapes[0];if(shape)point.addScaledVector(camera.position.clone().sub(point).normalize(),Math.max(...shape.radii)+.0002);wayfinding.focus={id:'clinical-lesion',name:clinicalExamples[active.id].english,detail:'국소 병태',point:point.toArray(),regions:[active.part],range:.12,surface:true};wayfinding.enabled=true;hintControl.querySelector('input').checked=true;}else if(wayfinding.focus?.id==='clinical-lesion')wayfinding.focus=null;wayfinding.frame=null;wayfinding.update();}dirty=true;};
  const toggleLearning=value=>{if(!asset||loading||transitioning)return;if(value){toggleHelp(false);toggleDestinations(false);learning.update(asset.manifest,currentPart(),clinical?.active,learningState());}learning.setOpen(value);find('.journey-location').setAttribute('aria-expanded',String(value));controls?.clear();syncInput();if(!value)canvas.focus({preventScroll:true});};
- learning=new JourneyLearningPanel(dialog,{onToggle:toggleLearning,onExample:(example,amount)=>{
+ learning=new JourneyLearningPanel(dialog,{onToggle:toggleLearning,onAtlas:onAtlas?location=>{close();onAtlas(location);}:undefined,onExample:(example,amount)=>{
   if(!clinical||!controls)return;const result=clinical.apply(example,amount,currentPart(),controls.radius);syncClinical();if(!result.ok)feedback(result.message,4500);else feedback('');
  },onTravel:part=>{study?.clear();changeWorld(part.key,{id:part.id});},onDetails:async value=>{const target=nativeDetails;if(!target||loading)return false;try{const result=await target.setEnabled(value,camera.position.toArray(),controls.radius);if(target!==nativeDetails||closed)return false;if(!result.ok){feedback(result.message||'판엽을 불러오지 못했어요.',4000);return false;}clinical.field.revision++;wayfinding?.setDetailHints(value?target.records:[]);syncFocus();learning.update(asset.manifest,currentPart(),clinical.active,learningState());return true;}catch{feedback('원본 판엽을 불러오지 못했어요. 다시 시도해 주세요.',4000);return false;}},onExposure:value=>{if(!asset.field.setExposure?.(value,camera.position.toArray(),controls.radius)){feedback('이 위치에서는 주변 피질을 다시 표시할 수 없어요. 열린 공간으로 이동해주세요.',4500);return;}learning.update(asset.manifest,currentPart(),clinical.active,learningState());minimap?.draw();dirty=true;},onHighlight:id=>{const feature=anatomy?.select(id);focusName=feature?.name||'';syncFocus();if(asset?.manifest.kind==='brain'&&feature){feedback('');return;}if(wayfinding){wayfinding.enabled=true;hintControl.querySelector('input').checked=true;const state=wayfinding.highlight(id);feedback(state==='visible'?'구조 위치를 표시했어요.':state==='offscreen'?'화살표 방향으로 직접 둘러보세요.':state==='occluded'?'구조가 벽 뒤에 가려져 있어요. 통로를 따라 이동해 보세요.':'이 위치에서는 연결 입구를 표시할 수 없어요.',3500);}}});
  find('.journey-location').onclick=()=>toggleLearning(learning.hidden);badge.onclick=()=>{clinical?.reset();syncClinical();canvas.focus({preventScroll:true});};
@@ -81,7 +84,7 @@ export async function openJourney({onClose=()=>{},initialMode='upper'}={}){
  const setSize=scale=>{if(!controls||loading||transitioning)return;const radius=JOURNEY_RADIUS*scale;if(asset.manifest.kind==='brain'&&asset.field.mode==='surface'){const hit=asset.field.walkState||asset.field.project(camera.position.toArray());if(hit){const point=hit.point.clone().addScaledVector(hit.normal,radius*3.5);if(asset.field.clearance(point.toArray())>=radius){camera.position.copy(point);asset.field.place({position:point.toArray(),id:hit.id,surfaceContact:{point:hit.point.toArray(),normal:hit.normal.toArray()}});controls.radius=radius;syncSize();canvas.focus({preventScroll:true});return;}}}if(controls.field.clearance(camera.position.toArray())<radius){feedback('이곳은 좁아서 크기를 늘릴 수 없어요. 넓은 곳으로 이동하세요.');return;}if(radius!==controls.radius){controls.radius=radius;syncSize();feedback(`몸 크기 ${sizeLabel(scale)} · 상대 공간 ${1/scale}×`,2500);}canvas.focus({preventScroll:true});};
  dialog.querySelectorAll('[data-size-step]').forEach(button=>button.onclick=()=>{if(!controls)return;const index=sizeSteps.indexOf(relativeSize(controls.radius)),next=sizeSteps[index+Number(button.dataset.sizeStep)];if(next)setSize(next);});
  const updateLocation=()=>{if(!asset||!controls)return;camera.getWorldDirection(headingVector);const text='시선 · '+anatomicalHeading(headingVector);if(heading.textContent!==text)heading.textContent=text;const part=currentPart(),id=part?.id;if(part&&id!==lastRegion){if(lastRegion){anatomy?.reset();focusName='';syncFocus();}lastRegion=id;if(clinical?.active?.part===id)syncClinical();find('.journey-location strong').textContent=part.name;find('.journey-location small').textContent=part.kind==='heart'?(part.circuit==='right'?'RIGHT':'LEFT')+' HEART · '+(part.name.endsWith('atrium')?'ATRIUM':'VENTRICLE'):asset.manifest.kind==='brain'?(asset.field.mode==='surface'?'CORTICAL SURFACE · 피질 걷기':'DISSECTION · 내부 해부'):'INTERNAL EXPLORER · 재구성 모델';canvas.dataset.region=String(id);environment.setWidth(asset.manifest.kind==='brain'?.06:part.clearance,{chamber:part.kind==='heart'});dirty=true;}routeGuide?.update(asset.manifest.key,id);canvas.dataset.position=camera.position.toArray().map(v=>v.toFixed(5)).join(',');};
- const captureView=()=>asset&&controls?{key:asset.manifest.key,id:currentPart()?.id,name:currentPart()?.name||asset.manifest.key,position:camera.position.toArray(),yaw:controls.yaw,pitch:controls.pitch,radius:controls.radius,projection:minimap?.axis,frame:journeyFrame(asset.manifest),navigationFrame:controls.frame.toArray(),mode:asset.field.mode,side:asset.field.side,exposed:asset.field.exposed,surfaceContact:asset.field.walkState?{point:asset.field.walkState.point.toArray(),normal:asset.field.walkState.normal.toArray()}:undefined}:null;
+ const captureView=(part=currentPart())=>asset&&controls?{key:asset.manifest.key,id:part?.id,name:part?.name||asset.manifest.key,position:camera.position.toArray(),yaw:controls.yaw,pitch:controls.pitch,radius:controls.radius,projection:minimap?.axis,frame:journeyFrame(asset.manifest),navigationFrame:controls.frame.toArray(),mode:asset.field.mode,side:asset.field.side,exposed:asset.field.exposed,surfaceContact:asset.field.walkState?{point:asset.field.walkState.point.toArray(),normal:asset.field.walkState.normal.toArray()}:undefined}:null;
  const toggleDestinations=value=>{
   if(value&&(!asset||loading||transitioning))return;
   if(value){toggleHelp(false);toggleLearning(false);}
@@ -149,12 +152,12 @@ export async function openJourney({onClose=()=>{},initialMode='upper'}={}){
   message.hidden=automatic;message.textContent=asset?'현재 위치를 유지하며 다음 영역을 준비하고 있어요…':'내부 공간을 준비하고 있어요…';feedback('');
   let pendingAsset;
   try{
-   pendingAsset=streamer.take(key)||await loadJourney(key);if(closed||token!==request){pendingAsset.dispose();return;}
+   pendingAsset=streamer.take(key)||await loadJourney(key,lifetime.signal);if(closed||token!==request){pendingAsset.dispose();return;}
    const pose=resolvePose(pendingAsset);if(!pose&&shared){pendingAsset.dispose();pendingAsset=null;message.hidden=true;feedback('현재 크기·위치로는 다음 공간에 들어갈 수 없어요. 크기를 줄이거나 조금 안쪽에서 다시 선택하세요.',4500);return;}if(!pose)throw Error('No safe destination in this exploration region');
    // Do not discard the current world until both the new asset and landing
    // point are ready. A failed download leaves its position and input intact.
    if(!automatic){controls?.dispose();controls=null;}wayfinding?.dispose();wayfinding=null;minimap?.dispose();minimap=null;boundaryGuide?.dispose();boundaryGuide=null;clinical?.dispose();clinical=null;flow?.dispose();flow=null;nativeDetails?.dispose();nativeDetails=null;physiology?.dispose();physiology=null;anatomy=null;focusName='';focusBadge.hidden=true;badge.hidden=true;
-   if(asset){scene.remove(asset.mesh);asset.dispose();}asset=pendingAsset;pendingAsset=null;scene.add(asset.mesh);lastRegion=0;dirty=true;
+   if(asset){scene.remove(asset.mesh);asset.dispose();}asset=pendingAsset;pendingAsset=null;partsById=new Map(asset.manifest.parts.map(p=>[p.id,p]));scene.add(asset.mesh);lastRegion=0;dirty=true;
    const isBrain=asset.manifest.kind==='brain';brainModes.hidden=!isBrain&&asset.manifest.kind!=='csf';find('.journey-height').hidden=false;
    nativeDetails=isBrain?null:new JourneyNativeDetails(asset,scene);
    clinical=isBrain?{field:asset.field,active:null,reset(){},dispose(){}}:new JourneyClinicalLayer({...asset,field:nativeDetails.field},scene,camera);
@@ -192,7 +195,7 @@ export async function openJourney({onClose=()=>{},initialMode='upper'}={}){
    controls.step(dt);
    if(now-lastHud>100){
     updateLocation();minimap?.draw();wayfinding?.update();
-    const continuation=!clinical?.active&&!nativeDetails?.enabled&&asset.manifest.kind!=='brain'?streamer.update(asset,captureView(),controls.motion,routeGuide.path?.[1]?.via.type==='region'?routeGuide.path[1].key:null):null;
+    const continuation=!clinical?.active&&!nativeDetails?.enabled&&asset.manifest.kind!=='brain'?streamer.update(asset,captureView(partsById.get(lastRegion)),controls.motion,routeGuide.path?.[1]?.via.type==='region'?routeGuide.path[1].key:null):null;
     if(continuation){changeWorld(continuation.key,{shared:continuation,automatic:true});lastHud=now;return;}if(feedbackUntil&&now>feedbackUntil)feedback('');
     const atBoundary=boundaryGuide?.update(lastFeedback===blockedMessage?'':lastFeedback);
     find('.journey-feedback').hidden=!!atBoundary;
@@ -206,10 +209,13 @@ export async function openJourney({onClose=()=>{},initialMode='upper'}={}){
   }
   const active=!loading&&!transitioning&&help.hidden&&learning.hidden&&destinations.hidden;
   if(physiology?.update(now,active&&!nativeDetails?.enabled&&!perspective.reducedMotion))dirty=true;
-  const phase=nativeDetails?.enabled?'':physiology?.label(asset?.manifest.parts.find(p=>p.id===lastRegion))||'';if(phaseLabel.textContent!==phase)phaseLabel.textContent=phase;
+  const phase=nativeDetails?.enabled?'':physiology?.label(partsById.get(lastRegion))||'';if(phaseLabel.textContent!==phase)phaseLabel.textContent=phase;
   if(flow?.update(now,controls.field,active&&!nativeDetails?.enabled))dirty=true;
   if(dirty){renderer.render(scene,camera);minimap?.render(renderer);dirty=false;}
  };
  const visibility=()=>{controls?.clear();resetStick();last=performance.now();dirty=true;};listen(document,'visibilitychange',visibility);frameId=requestAnimationFrame(frame);
- await changeWorld(journeyModes.some(item=>item.id===initialMode)?initialMode:'upper');
+ const entry=organ?atlasEntry(organ,partId):[initialMode];
+ const [key,id]=entry||['upper'];
+ const ready=await changeWorld(journeyModes.some(item=>item.id===key)?key:'upper',{id});
+ if(ready&&!entry)toggleDestinations(true);
 }
